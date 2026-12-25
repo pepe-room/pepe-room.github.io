@@ -126,6 +126,9 @@ tr.now{background:var(--paper2)}
 .mini-hero{display:inline-flex;align-items:center;gap:5px;margin:2px 10px 2px 0;font-weight:800;white-space:nowrap}
 .mini-hero img,.mini-hero .avatar-fallback{border-radius:7px}
 .mini-tier{font-size:10.5px;font-weight:900}
+.face-name{display:inline-flex;align-items:center;gap:4px;vertical-align:middle;white-space:nowrap;margin:1px 0}
+.face-name .avatar{border-radius:6px}
+.face-fallback{flex:none;width:22px;height:22px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;background:var(--paper2);font-size:11px;font-weight:900;line-height:1}
 .now-mark{color:var(--accent);font-weight:900;font-size:11px}
 .hide-sm{display:none}
 @media(min-width:680px){.hide-sm{display:table-cell}.only-sm{display:none}}
@@ -211,16 +214,18 @@ footer a{display:inline-block;padding:4px 0}
 .life-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px}
 .life-head b{font-size:17px}
 .life-verdict{color:var(--dim);font-size:14px}
-.life-row{display:grid;grid-template-columns:118px 1fr;gap:10px;align-items:center;margin-top:9px}
-@media(max-width:520px){.life-row{grid-template-columns:96px 1fr}}
-.life-name{font-weight:900;font-size:14.5px;line-height:1.35}
+.life-row{display:grid;grid-template-columns:160px 1fr;gap:10px;align-items:center;margin-top:9px}
+@media(max-width:520px){.life-row{grid-template-columns:126px 1fr}}
+.life-name{display:flex;gap:8px;align-items:flex-start;font-weight:900;font-size:14.5px;line-height:1.35}
+.life-name .avatar,.life-name .avatar-fallback{border-radius:9px;margin-top:1px}
+.life-name-text{min-width:0}
 .life-name .small{display:block;font-weight:700}
 .life-track{position:relative;height:22px;background:var(--paper2);border-radius:7px;overflow:hidden}
 .life-main{position:absolute;left:0;top:0;bottom:0;background:var(--accent);border-radius:7px 0 0 7px}
 .life-ext{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(45deg,var(--amber) 0 6px,transparent 6px 12px);opacity:.75}
 .life-label{position:absolute;inset:0;display:flex;align-items:center;padding:0 8px;font-size:12px;font-weight:900;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.55);white-space:nowrap;overflow:hidden}
-.life-scale{display:flex;justify-content:space-between;color:var(--dim);font-size:11.5px;margin:4px 2px 0 128px}
-@media(max-width:520px){.life-scale{margin-left:106px}}
+.life-scale{display:flex;justify-content:space-between;color:var(--dim);font-size:11.5px;margin:4px 2px 0 170px}
+@media(max-width:520px){.life-scale{margin-left:136px}}
 .legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13.5px;font-weight:800;margin-top:10px}
 .legend .sw{display:inline-block;width:22px;height:12px;border-radius:4px;vertical-align:-1px;margin-right:6px}
 .sw-main{background:var(--accent)}
@@ -2494,6 +2499,19 @@ function tagHtml(t){
   return '<span class="'+c+'">'+esc(t)+'</span>';
 }
 function heroById(id){ for (var i=0;i<HEROES.length;i++) if (HEROES[i].id===id) return HEROES[i]; return null; }
+/* 名前だけの表に顔画像を付ける：文字列中の英雄名を顔チップに置き換える */
+var NAME_FACE = {};
+HEROES.forEach(function(x){ NAME_FACE[x.jp] = x; });
+EPICS.forEach(function(e){ NAME_FACE[e.jp] = {id:e.en.toLowerCase().replace(/[^a-z]/g,''), jp:e.jp, cls:e.cls}; });
+var NAME_FACE_RE = new RegExp(Object.keys(NAME_FACE).sort(function(a,b){return b.length-a.length;}).join('|'), 'g');
+function faceChip(x){
+  var face = IMG[x.id] ? avatar(x.id,x.jp,x.cls,22)
+    : '<span class="face-fallback" aria-hidden="true" style="border:2px solid '+CLS_BORDER[x.cls]+'">'+esc(x.jp.slice(0,1))+'</span>';
+  return '<span class="face-name">'+face+esc(x.jp)+'</span>';
+}
+function nameFaces(text){
+  return esc(text).replace(NAME_FACE_RE, function(m){ return faceChip(NAME_FACE[m]); });
+}
 
 /* ---- 状態（このページを開いている間だけ） ---- */
 var myGen = 7;
@@ -2600,8 +2618,9 @@ function renderLifespan(){
       var left = ((g-1)/20*100), mainW = ((mainEnd-g+1)/20*100);
       var extLeft = ((mainEnd)/20*100), extW = Math.max(0,(extEnd-mainEnd)/20*100);
       html += '<div class="life-row">'+
-        '<div class="life-name"><span class="'+CLS_CLASS[x.cls]+'">'+CLS_ICON[x.cls]+' '+esc(x.jp)+'</span>'+
-        '<span class="small">'+esc(life[2])+'</span></div>'+
+        '<div class="life-name">'+avatar(x.id,x.jp,x.cls,32)+
+        '<div class="life-name-text"><span class="'+CLS_CLASS[x.cls]+'">'+CLS_ICON[x.cls]+' '+esc(x.jp)+'</span>'+
+        '<span class="small">'+esc(life[2])+'</span></div></div>'+
         '<div class="life-track" role="img" aria-label="'+esc(x.jp)+'は主部隊で第'+
           (life[0]>=21?'20世代以降':life[0]+'世代')+'まで使える目安">'+
         '<div class="life-main" style="left:'+left+'%;width:'+mainW+'%"></div>'+
@@ -2689,9 +2708,9 @@ function renderBearTable(){
   for (var g=1;g<=20;g++){
     rows += '<tr'+(g===myGen?' class="now"':'')+'>'+
       '<td class="num" style="font-weight:900">'+g+(g===myGen?' <span class="now-mark" style="color:var(--amber)">◀今</span>':'')+'</td>'+
-      '<td style="font-weight:800">'+esc(GEN_INFO[g].bear)+
-      '<div class="only-sm small" style="font-size:12px;font-weight:400">無課金：'+esc(GEN_INFO[g].f2p)+'</div></td>'+
-      '<td class="hide-sm" style="color:var(--dim)">'+esc(GEN_INFO[g].f2p)+'</td>'+
+      '<td style="font-weight:800">'+nameFaces(GEN_INFO[g].bear)+
+      '<div class="only-sm small" style="font-size:12px;font-weight:400">無課金：'+nameFaces(GEN_INFO[g].f2p)+'</div></td>'+
+      '<td class="hide-sm" style="color:var(--dim)">'+nameFaces(GEN_INFO[g].f2p)+'</td>'+
       '<td class="num" style="font-weight:900;color:var(--amber)">'+GEN_INFO[g].ratio+'</td></tr>';
   }
   $('bear-table').innerHTML = rows;
@@ -2707,7 +2726,7 @@ function renderJoiners(){
     ["C","ジーナ・パトリック・バシティ・ナタリア・ジャスミン・ジンマン・ヨドン（18）・ニコラ（18）・アイシア（18）・バロール（19）・オーロラ（19）","熊ダメージを増やす第1スキルなし。左に置かない（NG）"]
   ];
   $('joiner-table').innerHTML = rows.map(function(r){
-    return '<tr><td>'+tierBadge(r[0])+'</td><td><b>'+esc(r[1])+'</b>'+
+    return '<tr><td>'+tierBadge(r[0])+'</td><td><b>'+nameFaces(r[1])+'</b>'+
       '<div class="small">'+esc(r[2])+'</div></td></tr>';
   }).join('');
 }
